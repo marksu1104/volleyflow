@@ -26,7 +26,7 @@ from volleyflow.api.routes._attendance import (
 )
 from volleyflow.api.routes._locks import _lock_game
 from volleyflow.api.routes._money import _night_prices
-from volleyflow.api.routes._people import _runs_club
+from volleyflow.api.routes._people import _require_self_or_organizer, _runs_club
 from volleyflow.api.routes.attendance import (
     cancel_absence,
     cancel_drop_in,
@@ -448,6 +448,7 @@ def _take_leave(
     if plan.substitute is not None:
         substitute = SubstituteCreate(player_name=_name(db, plan.substitute))
     if absence is not None and substitute is not None:
+        _require_self_or_organizer(db, season.club_id, me, whose)
         # Naming the one already standing in takes them off and puts them
         # back: the same moves, so a second press of the same card would
         # pass for the first. Looked at under the game's lock, taken in the

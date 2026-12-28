@@ -559,6 +559,35 @@ def test_a_button_about_somebody_else_does_not_name_them_to_a_member(
     assert "本場沒有小明的請假紀錄。" in words(to_organizer)
 
 
+def test_a_member_is_not_told_who_stands_in_by_a_button_about_somebody_else(
+    line: TestClient,
+    client: TestClient,
+    club: dict[str, Any],
+    sent: Sent,
+    db_session: Session,
+) -> None:
+    # Whether they may is asked before the game is locked and looked at, so
+    # the answer cannot depend on who already stands in.
+    client.post(
+        "/absences",
+        json={
+            "player_name": "小明",
+            "game_id": club["game"],
+            "substitute": {"player_name": "阿凱"},
+        },
+    )
+    kai = db_session.query(PlayerRow.id).filter(PlayerRow.name == "阿凱").scalar()
+    plan = Plan(Action.SUBSTITUTE, club["game"], (club["小明"]["id"],), kai)
+    data = Button(Step.SHOW, plan).packed()
+
+    _deliver(line, _press(club["小華"]["token"], data))
+    _deliver(line, _press(club["organizer_token"], data))
+
+    [(_, [to_member]), (_, [to_organizer])] = sent
+    assert "阿凱" not in str(to_member)
+    assert "阿凱已是小明本場的代打。" in words(to_organizer)
+
+
 def test_who_still_owes_is_shown_to_the_organizer_alone(
     line: TestClient, club: dict[str, Any], sent: Sent
 ) -> None:
